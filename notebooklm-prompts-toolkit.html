@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ชุด Prompt สำหรับ NotebookLM — เครื่องมือครูวิเคราะห์เสียงการสอน</title>
+<meta name="description" content="ชุด Prompt สำเร็จรูปสำหรับครู ใช้กับ NotebookLM เพื่อวิเคราะห์เสียงบันทึกการสอน ทำบันทึกหลังสอน หลักฐาน PA และวิทยฐานะ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F3E9;
+    --paper-line:#E3DCC8;
+    --ink:#1E2A3C;
+    --ink-soft:#3D4A5C;
+    --teal:#2C6E63;
+    --teal-deep:#1D4A43;
+    --amber:#C98A2C;
+    --amber-soft:#F3E3C2;
+    --card:#FFFDF7;
+    --shadow: 0 1px 2px rgba(30,42,60,0.06), 0 6px 18px rgba(30,42,60,0.08);
+    --radius: 10px;
+    --margin-hole:#EFE7D2;
+  }
+
+  *{box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 37px,
+        var(--paper-line) 37px,
+        var(--paper-line) 38px
+      );
+    color:var(--ink);
+    font-family:'Noto Sans Thai','Noto Sans',sans-serif;
+    line-height:1.75;
+    font-size:16px;
+  }
+
+  /* spiral binding margin */
+  body::before{
+    content:"";
+    position:fixed;
+    top:0; left:0; bottom:0;
+    width:46px;
+    background:var(--margin-hole);
+    border-right:2px solid var(--paper-line);
+    z-index:5;
+    background-image: radial-gradient(circle at 23px 0, transparent 8px, var(--margin-hole) 9px);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    top:0; left:14px; bottom:0;
+    width:18px;
+    background-image: repeating-radial-gradient(circle at 9px 22px, var(--card) 0 5px, transparent 6px 44px);
+    z-index:6;
+    pointer-events:none;
+  }
+
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding:56px 32px 100px 78px;
+  }
+
+  header.hero{
+    margin-bottom:44px;
+  }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:.08em;
+    color:var(--teal-deep);
+    background:var(--amber-soft);
+    border:1px solid var(--amber);
+    padding:5px 12px;
+    border-radius:999px;
+    margin-bottom:20px;
+  }
+
+  h1{
+    font-family:'Noto Serif Thai', serif;
+    font-weight:700;
+    font-size:2.5rem;
+    line-height:1.25;
+    margin:0 0 14px;
+    color:var(--ink);
+  }
+
+  .subtitle{
+    font-size:1.08rem;
+    color:var(--ink-soft);
+    max-width:62ch;
+    margin:0 0 28px;
+  }
+
+  .quicknote{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-left:4px solid var(--teal);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    box-shadow:var(--shadow);
+    font-size:.96rem;
+  }
+  .quicknote strong{color:var(--teal-deep);}
+
+  /* setup steps */
+  .setup{
+    margin:44px 0 56px;
+  }
+  .setup h2, section.category h2, .tips h2{
+    font-family:'Noto Serif Thai', serif;
+    font-size:1.5rem;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin:0 0 20px;
+  }
+  .setup h2::before{
+    content:"";
+    width:8px;height:8px;border-radius:50%;
+    background:var(--amber);
+    flex:none;
+  }
+
+  .steps{
+    list-style:none;
+    counter-reset:step;
+    padding:0;
+    margin:0;
+    display:grid;
+    gap:12px;
+  }
+  .steps li{
+    counter-increment:step;
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:14px 18px 14px 54px;
+    box-shadow:var(--shadow);
+  }
+  .steps li::before{
+    content:counter(step);
+    position:absolute;
+    left:14px; top:50%;
+    transform:translateY(-50%);
+    width:26px;height:26px;
+    border-radius:50%;
+    background:var(--teal);
+    color:#fff;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.85rem;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  .warning{
+    margin-top:16px;
+    font-size:.92rem;
+    color:var(--ink-soft);
+    background:var(--amber-soft);
+    border:1px dashed var(--amber);
+    border-radius:var(--radius);
+    padding:12px 16px;
+  }
+
+  /* tab-style category nav */
+  nav.toc{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:0 0 48px;
+    padding:0;
+    position:sticky;
+    top:16px;
+    z-index:10;
+  }
+  nav.toc a{
+    text-decoration:none;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.82rem;
+    color:var(--ink);
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-bottom:3px solid var(--tab-color, var(--teal));
+    padding:8px 14px;
+    border-radius:8px 8px 4px 4px;
+    box-shadow:var(--shadow);
+    transition:transform .15s ease;
+  }
+  nav.toc a:hover{ transform:translateY(-2px); }
+
+  section.category{
+    margin-bottom:60px;
+    scroll-margin-top:80px;
+  }
+
+  .cat-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.75rem;
+    letter-spacing:.06em;
+    color:#fff;
+    background:var(--tab-color, var(--teal));
+    padding:3px 10px;
+    border-radius:5px;
+    margin-bottom:10px;
+  }
+
+  .cat-desc{
+    color:var(--ink-soft);
+    font-size:.96rem;
+    margin:-8px 0 22px;
+    max-width:68ch;
+  }
+
+  .prompt-card{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    margin-bottom:20px;
+    overflow:hidden;
+  }
+  .prompt-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:16px 20px 12px;
+  }
+  .prompt-title{
+    font-weight:600;
+    font-size:1.02rem;
+    color:var(--ink);
+  }
+  .prompt-id{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.75rem;
+    color:var(--ink-soft);
+    display:block;
+    margin-bottom:2px;
+  }
+
+  .copy-btn{
+    flex:none;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'Noto Sans Thai',sans-serif;
+    font-size:.82rem;
+    font-weight:600;
+    color:var(--teal-deep);
+    background:var(--amber-soft);
+    border:1px solid var(--amber);
+    border-radius:7px;
+    padding:7px 13px;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .copy-btn:hover{ background:#ecd8a4; }
+  .copy-btn:active{ transform:scale(.96); }
+  .copy-btn.copied{ background:var(--teal); border-color:var(--teal); color:#fff; }
+
+  .prompt-body{
+    margin:0;
+    padding:0 20px 20px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.88rem;
+    line-height:1.85;
+    color:var(--ink);
+    white-space:pre-wrap;
+    background:
+      linear-gradient(var(--card), var(--card)) padding-box;
+    position:relative;
+  }
+  .prompt-body-inner{
+    background:#FCFAF2;
+    border:1px dashed var(--paper-line);
+    border-radius:8px;
+    padding:14px 16px;
+  }
+
+  .tips{
+    margin-top:70px;
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:26px 28px;
+  }
+  .tips ul{
+    margin:0; padding-left:1.2em;
+  }
+  .tips li{ margin-bottom:10px; }
+  .tips li:last-child{ margin-bottom:0; }
+
+  footer{
+    margin-top:56px;
+    padding-top:20px;
+    border-top:1px solid var(--paper-line);
+    font-size:.85rem;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+
+  @media (max-width:640px){
+    .wrap{ padding:40px 18px 80px 58px; }
+    h1{ font-size:1.9rem; }
+    nav.toc{ position:static; }
+    .prompt-head{ flex-direction:column; align-items:flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">🎙️ เครื่องมือนิเทศการศึกษา · NotebookLM Prompt Toolkit</span>
+    <h1>ชุด Prompt สำหรับ NotebookLM<br>วิเคราะห์เสียงบันทึกการสอน</h1>
+    <p class="subtitle">ชุดคำสั่งสำเร็จรูป สำหรับครูที่ต้องการนำไฟล์เสียงบันทึกคาบเรียนไปวิเคราะห์ใน NotebookLM เพื่อจัดทำบันทึกหลังสอน หลักฐานประกอบข้อตกลงพัฒนางาน (PA) และเอกสารประกอบการขอมีวิทยฐานะ</p>
+    <div class="quicknote">
+      <strong>ใช้อย่างไร:</strong> คัดลอกข้อความในกล่อง Prompt ด้านล่าง แล้ววางในช่องแชทของ NotebookLM หลังจากอัปโหลดไฟล์เสียงคาบเรียนเป็นแหล่งข้อมูลเรียบร้อยแล้ว ใช้ทีละ Prompt เพื่อผลลัพธ์ที่ละเอียดที่สุด
+    </div>
+  </header>
+
+  <section class="setup">
+    <h2>ก่อนเริ่มใช้งาน</h2>
+    <ol class="steps">
+      <li>อัดเสียงคาบสอน ด้วยแอปอัดเสียงในโทรศัพท์มือถือ ไม่ต้องซื้ออุปกรณ์เพิ่มเติม</li>
+      <li>เปิด NotebookLM แล้วสร้าง Notebook ใหม่ จากนั้นอัปโหลดไฟล์เสียงเป็นแหล่งข้อมูล</li>
+      <li>รอให้ระบบประมวลผลไฟล์เสียงจนสถานะพร้อมใช้งาน</li>
+      <li>คัดลอก Prompt จากชุดด้านล่าง วางในช่องแชท ทีละรายการ</li>
+    </ol>
+    <p class="warning">⚠️ หากในคาบมีเสียงที่ระบุตัวตนนักเรียนได้ชัดเจน ควรแจ้งผู้ปกครอง/ผู้เรียนก่อนบันทึก หรือหลีกเลี่ยงการเอ่ยชื่อนักเรียนระหว่างสอน โดยเฉพาะหากจะมีการเผยแพร่ผลลัพธ์ต่อ</p>
+  </section>
+
+  <nav class="toc" aria-label="หมวดหมู่ Prompt">
+    <a href="#cat-1" style="--tab-color:#2C6E63">1 · บันทึกหลังสอน</a>
+    <a href="#cat-2" style="--tab-color:#C98A2C">2 · การมีส่วนร่วมผู้เรียน</a>
+    <a href="#cat-3" style="--tab-color:#7A5AA8">3 · รูปแบบคำถาม</a>
+    <a href="#cat-4" style="--tab-color:#B14B4B">4 · เทคนิคการสอน</a>
+    <a href="#cat-5" style="--tab-color:#1D4A43">5 · รายงานสรุป PA</a>
+    <a href="#cat-6" style="--tab-color:#4A6FA5">6 · ปรับตามเกณฑ์เฉพาะ</a>
+  </nav>
+
+  <!-- CATEGORY 1 -->
+  <section class="category" id="cat-1" style="--tab-color:#2C6E63">
+    <span class="cat-tag">ชุดที่ 1</span>
+    <h2>บันทึกหลังสอน (Post-Lesson Reflection)</h2>
+    <p class="cat-desc">ใช้สร้างร่างบันทึกหลังสอนจากสิ่งที่เกิดขึ้นจริงในคาบ แทนการนั่งนึกย้อนหลัง</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 1.1</span><span class="prompt-title">สรุปภาพรวมคาบเรียน</span></div>
+        <button class="copy-btn" data-copy-target="p1-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p1-1">จากไฟล์เสียงนี้ ช่วยสรุปภาพรวมการจัดการเรียนรู้ในคาบนี้ โดยระบุ
+1) หัวข้อ/เนื้อหาที่สอน
+2) ขั้นตอนการจัดกิจกรรมการเรียนรู้ที่เกิดขึ้นจริง (นำเข้าสู่บทเรียน - จัดกิจกรรม - สรุป)
+3) วิธีการสอนหรือเทคนิคที่ครูใช้ในคาบนี้
+เขียนเป็นภาษาทางการ เหมาะสำหรับใช้เป็นบันทึกหลังสอน ความยาวประมาณ 300-400 คำ</div></div>
+    </article>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 1.2</span><span class="prompt-title">จุดเด่นและจุดที่ควรพัฒนา</span></div>
+        <button class="copy-btn" data-copy-target="p1-2">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p1-2">จากไฟล์เสียงนี้ ช่วยวิเคราะห์
+1) จุดเด่นของการจัดการเรียนการสอนในคาบนี้ 3 ข้อ พร้อมยกตัวอย่างเหตุการณ์ที่เกิดขึ้นจริงในคาบ
+2) ประเด็นที่ควรปรับปรุงหรือพัฒนาต่อ 2-3 ข้อ พร้อมข้อเสนอแนะเชิงสร้างสรรค์
+เขียนในลักษณะการสะท้อนคิดของครูผู้สอนเอง (self-reflection) ไม่ใช่การประเมินจากบุคคลภายนอก</div></div>
+    </article>
+  </section>
+
+  <!-- CATEGORY 2 -->
+  <section class="category" id="cat-2" style="--tab-color:#C98A2C">
+    <span class="cat-tag">ชุดที่ 2</span>
+    <h2>การมีส่วนร่วมของนักเรียน</h2>
+    <p class="cat-desc">ใช้เป็นหลักฐานประกอบเกณฑ์การจัดการเรียนรู้ที่เน้นผู้เรียนเป็นสำคัญ</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 2.1</span><span class="prompt-title">สัดส่วนเวลาพูด</span></div>
+        <button class="copy-btn" data-copy-target="p2-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p2-1">จากไฟล์เสียงนี้ ช่วยประมาณสัดส่วนเวลาที่ครูพูด เทียบกับเวลาที่นักเรียนพูด/มีปฏิสัมพันธ์ในคาบ พร้อมระบุช่วงเวลา (นาทีที่เท่าไหร่) ที่นักเรียนมีส่วนร่วมมากที่สุด และอธิบายลักษณะการมีส่วนร่วมนั้น</div></div>
+    </article>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 2.2</span><span class="prompt-title">หลักฐานการมีส่วนร่วมเชิงรูปธรรม</span></div>
+        <button class="copy-btn" data-copy-target="p2-2">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p2-2">ช่วยดึงตัวอย่างบทสนทนาที่แสดงให้เห็นว่านักเรียนมีส่วนร่วมในการเรียนรู้อย่างกระตือรือร้น (เช่น การตั้งคำถาม การตอบโต้ การอภิปราย) จำนวน 3-5 ตัวอย่าง สรุปเป็นภาษาของตนเอง (ไม่ต้องยกคำพูดตรงทั้งหมด) พร้อมระบุช่วงเวลาโดยประมาณ เพื่อใช้เป็นหลักฐานประกอบการประเมินวิทยฐานะด้านการจัดการเรียนรู้ที่เน้นผู้เรียนเป็นสำคัญ</div></div>
+    </article>
+  </section>
+
+  <!-- CATEGORY 3 -->
+  <section class="category" id="cat-3" style="--tab-color:#7A5AA8">
+    <span class="cat-tag">ชุดที่ 3</span>
+    <h2>รูปแบบการตั้งคำถามและการฟังของครู</h2>
+    <p class="cat-desc">ใช้ตรวจสอบคุณภาพการกระตุ้นการคิดขั้นสูง และการตอบสนองต่อคำตอบของผู้เรียน</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 3.1</span><span class="prompt-title">วิเคราะห์ระดับคำถาม</span></div>
+        <button class="copy-btn" data-copy-target="p3-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p3-1">จากไฟล์เสียงนี้ ช่วยวิเคราะห์คำถามที่ครูใช้ถามนักเรียนในคาบนี้ โดยจำแนกเป็น
+1) คำถามระดับความจำ/ความรู้พื้นฐาน (เช่น ถามข้อเท็จจริง)
+2) คำถามระดับการคิดวิเคราะห์/ประยุกต์ใช้ (เช่น ทำไม อย่างไร ถ้า...จะเป็นอย่างไร)
+สรุปเป็นสัดส่วนโดยประมาณ และให้ข้อเสนอแนะว่าควรเพิ่มคำถามประเภทใดเพื่อกระตุ้นการคิดขั้นสูงมากขึ้น</div></div>
+    </article>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 3.2</span><span class="prompt-title">การรอคอยคำตอบและการให้ผลป้อนกลับ</span></div>
+        <button class="copy-btn" data-copy-target="p3-2">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p3-2">จากไฟล์เสียงนี้ ช่วยสังเกตว่าหลังจากครูตั้งคำถามแต่ละครั้ง ครูให้เวลานักเรียนคิดก่อนเรียกตอบหรือไม่ (wait time) และเมื่อนักเรียนตอบแล้ว ครูให้ผลป้อนกลับในลักษณะใด (เช่น ชมเฉยๆ ต่อยอดคำตอบ ถามคำถามเพิ่มเติม แก้ไขความเข้าใจผิด) พร้อมยกตัวอย่างช่วงเวลาที่ชัดเจน 2-3 ตัวอย่าง</div></div>
+    </article>
+  </section>
+
+  <!-- CATEGORY 4 -->
+  <section class="category" id="cat-4" style="--tab-color:#B14B4B">
+    <span class="cat-tag">ชุดที่ 4</span>
+    <h2>หลักฐานเชิงเทคนิคการสอน</h2>
+    <p class="cat-desc">ใช้ประกอบเกณฑ์วิทยฐานะด้านเทคนิควิธีสอนและการดูแลผู้เรียนรายบุคคล</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 4.1</span><span class="prompt-title">การใช้เทคนิคการสอนที่หลากหลาย</span></div>
+        <button class="copy-btn" data-copy-target="p4-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p4-1">จากไฟล์เสียงนี้ ช่วยระบุว่าครูใช้เทคนิคหรือกลวิธีการสอนแบบใดบ้างในคาบนี้ (เช่น การอธิบาย การใช้คำถามนำ การให้ทำกิจกรรมกลุ่ม การสรุปด้วยตัวนักเรียนเอง) พร้อมยกตัวอย่างช่วงเวลาที่ใช้เทคนิคนั้นจริง</div></div>
+    </article>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 4.2</span><span class="prompt-title">การดูแลผู้เรียนรายบุคคล</span></div>
+        <button class="copy-btn" data-copy-target="p4-2">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p4-2">จากไฟล์เสียงนี้ มีช่วงใดที่ครูให้ความช่วยเหลือหรือตอบสนองต่อนักเรียนเป็นรายบุคคลหรือไม่ (เช่น อธิบายซ้ำ ให้กำลังใจ ปรับคำถามให้ง่ายขึ้น) ช่วยสรุปลักษณะการดูแลผู้เรียนที่หลากหลายที่ปรากฏในคาบนี้</div></div>
+    </article>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 4.3</span><span class="prompt-title">การบริหารจัดการชั้นเรียนและเวลา</span></div>
+        <button class="copy-btn" data-copy-target="p4-3">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p4-3">จากไฟล์เสียงนี้ ช่วยวิเคราะห์การบริหารจัดการชั้นเรียนของครู โดยระบุ
+1) การเปลี่ยนผ่านระหว่างกิจกรรมต่างๆ ในคาบเป็นไปอย่างราบรื่นหรือมีช่วงสะดุด/เสียเวลาหรือไม่
+2) วิธีที่ครูรับมือเมื่อชั้นเรียนเริ่มไม่มีสมาธิหรือมีเสียงรบกวน (ถ้ามี)
+3) การจัดสรรเวลาในแต่ละช่วงกิจกรรมเหมาะสมกับเป้าหมายการเรียนรู้หรือไม่
+สรุปเป็นข้อสังเกตเชิงสร้างสรรค์เพื่อนำไปพัฒนาต่อ</div></div>
+    </article>
+  </section>
+
+  <!-- CATEGORY 5 -->
+  <section class="category" id="cat-5" style="--tab-color:#1D4A43">
+    <span class="cat-tag">ชุดที่ 5</span>
+    <h2>รายงานสรุปสำหรับแนบแฟ้ม PA</h2>
+    <p class="cat-desc">รวมทุกประเด็นเป็นรายงานฉบับเดียว พร้อมนำไปแนบประกอบเอกสารทางการ</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 5.1</span><span class="prompt-title">รายงานสรุปฉบับเต็ม</span></div>
+        <button class="copy-btn" data-copy-target="p5-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p5-1">ช่วยจัดทำรายงานสรุปผลการจัดการเรียนรู้จากไฟล์เสียงนี้ ในรูปแบบที่ใช้แนบประกอบข้อตกลงพัฒนางาน (PA) ประกอบด้วยหัวข้อ
+1. บริบทและเป้าหมายการจัดการเรียนรู้ (สรุปจากเนื้อหาที่สอน)
+2. กระบวนการจัดการเรียนรู้ที่เกิดขึ้นจริง
+3. หลักฐานการมีส่วนร่วมของผู้เรียน
+4. ผลสะท้อนของครูผู้สอนต่อการจัดการเรียนรู้ครั้งนี้
+5. แนวทางการพัฒนาต่อยอดในครั้งถัดไป
+เขียนด้วยภาษาทางการ กระชับ ชัดเจน ความยาวไม่เกิน 1 หน้า A4</div></div>
+    </article>
+  </section>
+
+  <!-- CATEGORY 6 -->
+  <section class="category" id="cat-6" style="--tab-color:#4A6FA5">
+    <span class="cat-tag">ชุดที่ 6</span>
+    <h2>ปรับให้ตรงตามเกณฑ์การประเมินเฉพาะเขต/สถานศึกษา</h2>
+    <p class="cat-desc">เนื่องจากแบบประเมิน วฐ./PA ของแต่ละเขตพื้นที่และสถานศึกษาอาจมีตัวชี้วัดแตกต่างกัน Prompt นี้ให้ครูนำเกณฑ์ของตนเองมาวางร่วมกับไฟล์เสียง เพื่อให้ผลวิเคราะห์ตรงกับแบบฟอร์มที่ต้องใช้จริง</p>
+
+    <article class="prompt-card">
+      <div class="prompt-head">
+        <div><span class="prompt-id">Prompt 6.1</span><span class="prompt-title">วิเคราะห์เทียบกับตัวชี้วัด/รูบริกที่กำหนดเอง</span></div>
+        <button class="copy-btn" data-copy-target="p6-1">📋 คัดลอก</button>
+      </div>
+      <div class="prompt-body"><div class="prompt-body-inner" id="p6-1">ต่อไปนี้คือตัวชี้วัด/เกณฑ์การประเมินที่ต้องใช้ในแบบฟอร์มของฉัน:
+
+[วางข้อความตัวชี้วัดหรือรูบริกของท่านตรงนี้]
+
+ช่วยวิเคราะห์ไฟล์เสียงคาบเรียนนี้ โดยจับคู่พฤติกรรมการสอนที่เกิดขึ้นจริงกับตัวชี้วัดแต่ละข้อข้างต้น ระบุว่าพบหลักฐานสนับสนุนตัวชี้วัดข้อใดบ้าง พร้อมยกตัวอย่างช่วงเวลาในคาบที่เป็นหลักฐานประกอบ หากตัวชี้วัดข้อใดยังไม่พบหลักฐานชัดเจนในคาบนี้ ให้ระบุไว้ตรงๆ ด้วยเช่นกัน</div></div>
+    </article>
+  </section>
+
+  <div class="tips">
+    <h2 style="margin-top:0">เคล็ดลับการใช้งาน</h2>
+    <ul>
+      <li><strong>ใช้ทีละ Prompt</strong> — อย่าใส่หลายคำถามพร้อมกัน จะได้คำตอบที่ละเอียดกว่า</li>
+      <li><strong>ปรับแต่งได้เสมอ</strong> — เปลี่ยนคำว่า "คาบนี้" เป็นชื่อวิชา/ระดับชั้นที่สอนจริง เพื่อให้ AI เข้าใจบริบทชัดเจนขึ้น</li>
+      <li><strong>ผลลัพธ์คือ "ร่าง" ไม่ใช่ "ฉบับสมบูรณ์"</strong> — ครูควรอ่านทบทวนและแก้ไขให้ตรงกับสิ่งที่เกิดขึ้นจริงเสมอ ก่อนนำไปใช้เป็นหลักฐานทางการ</li>
+      <li><strong>บันทึกผลลัพธ์ไว้ใน NotebookLM</strong> — กด "บันทึกเป็นโน้ต" แทนการคัดลอกออกไปเก็บที่อื่น จะได้ไม่ต้องอัปโหลดไฟล์เสียงซ้ำ</li>
+      <li><strong>เริ่มจากน้อยไปมาก</strong> — สำหรับครูที่เพิ่งเริ่มใช้ แนะนำให้ลอง Prompt 1.1 และ 5.1 ก่อน แล้วค่อยขยายไปยังชุดอื่นเมื่อคุ้นมือ</li>
+    </ul>
+  </div>
+
+  <footer>
+    เอกสารนี้จัดทำขึ้นเพื่อสนับสนุนการนิเทศการศึกษา · เนื้อหาสามารถปรับใช้และเผยแพร่ต่อได้
+  </footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var targetId = btn.getAttribute('data-copy-target');
+    var el = document.getElementById(targetId);
+    var text = el.innerText;
+
+    function showCopied(){
+      var original = btn.textContent;
+      btn.textContent = '✓ คัดลอกแล้ว';
+      btn.classList.add('copied');
+      setTimeout(function(){
+        btn.textContent = original;
+        btn.classList.remove('copied');
+      }, 1800);
+    }
+
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(showCopied).catch(function(){
+        fallbackCopy(text, showCopied);
+      });
+    } else {
+      fallbackCopy(text, showCopied);
+    }
+  });
+});
+
+function fallbackCopy(text, cb){
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(ta);
+  cb();
+}
+</script>
+</body>
+</html>
